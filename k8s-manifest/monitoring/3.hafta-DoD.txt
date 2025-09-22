@@ -1,0 +1,33 @@
+01 – NetworkPolicy: Varsayılan Deny + İzinli Yollar
+
+- Cluster’a varsayılan deny NetworkPolicy uygulandı, sadece izinli yollar açıldı
+  (Kontrol: kubectl get networkpolicy -n demo)
+- allow-api-db ve allow-frontend-api doğru podSelector ve port ile apply edildi
+  (Kontrol: kubectl describe networkpolicy allow-frontend-api -n demo)
+- Test amaçlı erişim sağlandı
+  (Kontrol: kubectl run testcurl --image=radial/busyboxplus:curl --restart=Never -it --rm -n demo -- sh → terminal içinde curl ve ping)
+
+02 – Monitoring: Prometheus & Grafana 
+- Namespace oluşturuldu ve Grafana deploy edildi
+  (Kontrol: kubectl get pods -n monitoring, kubectl get svc -n monitoring)
+- NodePort ve image sürümü kontrol edildi
+  Kube-state-metrics kuruldu ve pod’lar Running durumda
+  (Kontrol: kubectl get pods -n monitoring)
+
+03 – Secret Testi (MySQL Root Password)
+- Secret apply edildi ve pod’larda kullanıldı
+  (Kontrol: kubectl get secret db-secret -n demo, kubectl describe pod mysql-0 -n demo)
+  
+04 – PVC & StatefulSet (MySQL) + Veri Kaybı Testi
+- PVC ve StatefulSet apply edildi
+  (Kontrol: kubectl get pvc -n demo, kubectl get pods -n demo)
+- Veri kaybı olmadan pod restart edildi
+  (Kontrol: kubectl exec -it mysql-0 -n demo -- mysql -uroot -p → SELECT * FROM   testdb.deneme)
+
+05 – DNS / Service Testleri
+- Pod’lardan service erişimi test edildi
+  (Kontrol: nslookup grafana-service.demo.svc.cluster.local, wget http://grafana-service.demo.svc.cluster.local:3000)
+
+06 – Prometheus Metrics Erişimi
+- Grafana pod’dan metrics alınamadı, port-forward ile erişim sağlandı, metrics geldi ve monitoring düzgün çalışıyor
+  (Kontrol: kubectl port-forward -n demo svc/monitoring-kube-prometheus-prometheus 9090:9090 → curl http://localhost:9090/metrics)
